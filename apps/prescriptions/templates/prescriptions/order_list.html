@@ -1,52 +1,338 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>📋 Предписания</h2>
-        <a href="{% url 'order_create' %}" class="btn btn-primary">
-            <i class="fas fa-plus"></i> Создать предписание
-        </a>
-    </div>
+<div class="container py-4" style="background-color: #f8f9fa; min-height: 100vh;">
     
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>Номер</th>
-                        <th>Учреждение</th>
-                        <th>Срок исполнения</th>
-                        <th>Статус</th>
-                        <th>Действия</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for order in orders %}
-                    <tr>
-                        <td>{{ order.order_number }}</td>
-                        <td>{{ order.institution.short_name }}</td>
-                        <td>{{ order.deadline_date }}</td>
-                        <td>
-                            <span class="badge 
-                                {% if order.status.name == 'Выполнено' %}bg-success
-                                {% elif order.status.name == 'Просрочено' %}bg-danger
-                                {% else %}bg-primary{% endif %}">
-                                {{ order.status.name }}
-                            </span>
-                        </td>
-                        <td>
-                            <a href="{% url 'order_update' order.pk %}" class="btn btn-sm btn-warning">✏️</a>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="5" class="text-center text-muted">Нет предписаний</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <!-- Заголовок страницы -->
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1" style="color: #1a1a1a; font-size: 1.75rem;">Реестр предписаний</h3>
+        <p class="text-muted small" style="font-weight: 400;">Новгородский муниципальный округ</p>
+    </div>
+
+    <!-- Верхняя панель с кнопкой - ПОЛНОСТЬЮ ПЕРЕДЕЛАНО -->
+    <div class="row g-2 mb-4 align-items-center">
+        <div class="col-6 col-md-8">
+            <h5 class="fw-bold mb-0" style="color: #1a1a1a; font-size: 1.1rem;">Предписания</h5>
+        </div>
+        <div class="col-6 col-md-4 text-end">
+            <a href="{% url 'order_create' %}" class="btn btn-primary rounded-pill px-3 px-md-4 shadow-sm w-100 w-md-auto" style="font-weight: 500; background-color: #0d6efd; border: none; padding: 0.5rem 1.5rem; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;">
+                <i class="bi bi-plus-lg me-1"></i> Создать предписание
+            </a>
         </div>
     </div>
+
+    <!-- Статистика - компактная сетка -->
+    <div class="row g-2 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-3" style="background: #ffffff; min-height: 70px;">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-3 me-2 me-sm-3" style="width: 32px; height: 32px; min-width: 32px; background: #eef2ff; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-file-text" style="color: #4f46e5; font-size: 1rem;"></i>
+                    </div>
+                    <div class="flex-grow-1" style="min-width: 0;">
+                        <span class="text-muted small d-block" style="font-weight: 500; text-transform: uppercase; font-size: 0.6rem; line-height: 1.2;">Всего</span>
+                        <h5 class="fw-bold mb-0" style="color: #1a1a1a; font-size: 1.1rem;">{{ total_orders|default:"0" }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-3" style="background: #ffffff; min-height: 70px;">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-3 me-2 me-sm-3" style="width: 32px; height: 32px; min-width: 32px; background: #fef2f2; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-clock-history" style="color: #dc2626; font-size: 1rem;"></i>
+                    </div>
+                    <div class="flex-grow-1" style="min-width: 0;">
+                        <span class="text-muted small d-block" style="font-weight: 500; text-transform: uppercase; font-size: 0.6rem; line-height: 1.2;">Просрочено</span>
+                        <h5 class="fw-bold mb-0" style="color: #dc2626; font-size: 1.1rem;">{{ overdue_orders|default:"0" }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-3" style="background: #ffffff; min-height: 70px;">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-3 me-2 me-sm-3" style="width: 32px; height: 32px; min-width: 32px; background: #fffbeb; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-hourglass-split" style="color: #d97706; font-size: 1rem;"></i>
+                    </div>
+                    <div class="flex-grow-1" style="min-width: 0;">
+                        <span class="text-muted small d-block" style="font-weight: 500; text-transform: uppercase; font-size: 0.6rem; line-height: 1.2;">Истекают</span>
+                        <h5 class="fw-bold mb-0" style="color: #d97706; font-size: 1.1rem;">{{ expiring_orders|default:"0" }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-2 p-sm-3" style="background: #ffffff; min-height: 70px;">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-3 me-2 me-sm-3" style="width: 32px; height: 32px; min-width: 32px; background: #ecfdf5; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-check-circle" style="color: #059669; font-size: 1rem;"></i>
+                    </div>
+                    <div class="flex-grow-1" style="min-width: 0;">
+                        <span class="text-muted small d-block" style="font-weight: 500; text-transform: uppercase; font-size: 0.6rem; line-height: 1.2;">Исполнено</span>
+                        <h5 class="fw-bold mb-0" style="color: #059669; font-size: 1.1rem;">{{ completed_orders|default:"0" }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Таблица предписаний -->
+    <div class="card border-0 shadow-sm rounded-4" style="background: #ffffff;">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" style="border-collapse: separate; border-spacing: 0;">
+                    <thead style="background: #f8fafc; border-radius: 16px 16px 0 0;">
+                        <tr>
+                            <th class="px-3 px-md-4 py-3" style="color: #6c757d; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid #e2e8f0; white-space: nowrap;">Номер</th>
+                            <th class="px-3 px-md-4 py-3" style="color: #6c757d; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid #e2e8f0; white-space: nowrap;">Учреждение</th>
+                            <th class="px-3 px-md-4 py-3" style="color: #6c757d; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid #e2e8f0; white-space: nowrap;">Срок исполнения</th>
+                            <th class="px-3 px-md-4 py-3" style="color: #6c757d; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid #e2e8f0; white-space: nowrap;">Статус</th>
+                            <th class="px-3 px-md-4 py-3 text-center" style="color: #6c757d; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid #e2e8f0; white-space: nowrap;">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if orders %}
+                            {% for order in orders %}
+                            <tr style="transition: all 0.2s ease;">
+                                <td class="px-3 px-md-4 py-3" style="font-weight: 500; color: #1a1a1a; border-bottom: 1px solid #f1f5f9;">
+                                    <span style="background: #f1f5f9; padding: 0.2rem 0.6rem; border-radius: 8px; font-size: 0.8rem; white-space: nowrap;">{{ order.order_number }}</span>
+                                </td>
+                                <td class="px-3 px-md-4 py-3" style="color: #1a1a1a; border-bottom: 1px solid #f1f5f9; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ order.institution }}</td>
+                                <td class="px-3 px-md-4 py-3" style="color: #1a1a1a; border-bottom: 1px solid #f1f5f9;">
+                                    {% if order.deadline_date %}
+                                        <span class="{% if order.is_overdue %}text-danger{% elif order.is_expiring %}text-warning{% else %}text-success{% endif %}" style="font-weight: 500; white-space: nowrap;">
+                                            {{ order.deadline_date|date:"d.m.Y" }}
+                                            {% if order.is_overdue %}
+                                                <i class="bi bi-exclamation-circle ms-1" style="font-size: 0.7rem;"></i>
+                                            {% elif order.is_expiring %}
+                                                <i class="bi bi-clock ms-1" style="font-size: 0.7rem;"></i>
+                                            {% else %}
+                                                <i class="bi bi-check-circle ms-1" style="font-size: 0.7rem;"></i>
+                                            {% endif %}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-3 px-md-4 py-3 border-bottom-0" style="border-bottom: 1px solid #f1f5f9;">
+                                    <span class="badge rounded-pill px-2 px-md-3 py-1 py-md-2" style="
+                                        {% if order.status == 'completed' %}background: #ecfdf5; color: #059669;
+                                        {% elif order.status == 'overdue' %}background: #fef2f2; color: #dc2626;
+                                        {% elif order.status == 'in_progress' %}background: #fffbeb; color: #d97706;
+                                        {% else %}background: #f1f5f9; color: #6c757d;{% endif %}
+                                        font-weight: 500; font-size: 0.65rem; white-space: nowrap;
+                                    ">
+                                        {{ order.get_status_display }}
+                                    </span>
+                                </td>
+                                <td class="px-3 px-md-4 py-3 text-center border-bottom-0" style="border-bottom: 1px solid #f1f5f9;">
+                                    <div class="d-flex gap-1 gap-md-2 justify-content-center flex-wrap">
+                                        <a href="{% url 'order_detail' order.id %}" class="btn btn-outline-primary btn-sm rounded-pill px-2 px-md-3" style="border-color: #e2e8f0; color: #4a5568; font-size: 0.75rem; white-space: nowrap;">
+                                            <i class="bi bi-eye me-0 me-md-1"></i> <span class="d-none d-md-inline">Просмотр</span>
+                                        </a>
+                                        <a href="{% url 'order_edit' order.id %}" class="btn btn-outline-secondary btn-sm rounded-pill px-2 px-md-3" style="border-color: #e2e8f0; color: #4a5568; font-size: 0.75rem; white-space: nowrap;">
+                                            <i class="bi bi-pencil me-0 me-md-1"></i> <span class="d-none d-md-inline">Редактировать</span>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5" style="color: #6c757d;">
+                                    <div class="py-4">
+                                        <i class="bi bi-inbox" style="font-size: 3rem; color: #e2e8f0; display: block; margin-bottom: 1rem;"></i>
+                                        <p class="mb-0" style="font-size: 1rem;">Нет предписаний</p>
+                                        <p class="text-muted small">Создайте первое предписание, нажав кнопку выше</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Пагинация -->
+    {% if is_paginated %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 gap-2">
+        <p class="text-muted small mb-0">
+            Показано {{ page_obj.start_index }}–{{ page_obj.end_index }} из {{ page_obj.paginator.count }}
+        </p>
+        <nav aria-label="Page navigation">
+            <ul class="pagination pagination-sm mb-0 flex-wrap">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link rounded-pill px-3" href="?page={{ page_obj.previous_page_number }}" style="border-color: #e2e8f0; color: #4a5568;">←</a>
+                </li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                    <a class="page-link rounded-pill px-3 {% if page_obj.number == num %}" style="background: #0d6efd; border-color: #0d6efd; color: white;{% else %}" style="border-color: #e2e8f0; color: #4a5568;{% endif %}" href="?page={{ num }}">{{ num }}</a>
+                </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link rounded-pill px-3" href="?page={{ page_obj.next_page_number }}" style="border-color: #e2e8f0; color: #4a5568;">→</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
 </div>
+
+<!-- Иконки -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<!-- Общие стили -->
+<style>
+    body {
+        background-color: #f8f9fa;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .card {
+        border-radius: 20px !important;
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+        background-color: #0d6efd;
+        border: none;
+        transition: all 0.2s;
+    }
+
+    .btn-primary:hover {
+        background-color: #0b5ed7;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3) !important;
+    }
+
+    .btn-outline-primary:hover,
+    .btn-outline-secondary:hover {
+        background-color: #f8f9fa;
+        border-color: #cbd5e1 !important;
+        color: #1a1a1a !important;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8fafc !important;
+        transition: all 0.2s ease;
+    }
+
+    .table-hover tbody tr:last-child td {
+        border-bottom: none !important;
+    }
+
+    .badge {
+        font-size: 0.65rem !important;
+        font-weight: 500 !important;
+        letter-spacing: 0.3px;
+    }
+
+    .page-item.active .page-link {
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+
+    .page-link {
+        border-radius: 50px !important;
+        margin: 0 2px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+    .page-link:hover {
+        background-color: #f8f9fa;
+        border-color: #cbd5e1 !important;
+        color: #1a1a1a !important;
+    }
+
+    /* Мобильная адаптация */
+    @media (max-width: 768px) {
+        .container {
+            padding-left: 0.75rem;
+            padding-right: 0.75rem;
+        }
+
+        .table-responsive {
+            font-size: 0.8rem;
+        }
+
+        .btn-outline-primary.btn-sm,
+        .btn-outline-secondary.btn-sm {
+            padding: 0.2rem 0.5rem;
+            font-size: 0.65rem;
+        }
+
+        .card-body.p-0 .table td,
+        .card-body.p-0 .table th {
+            padding: 0.5rem 0.5rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .col-6 {
+            flex: 0 0 50%;
+            max-width: 50%;
+        }
+
+        .card.p-2 {
+            padding: 0.5rem !important;
+        }
+
+        .rounded-4 {
+            border-radius: 12px !important;
+        }
+
+        .d-flex.gap-1 .btn span {
+            display: none !important;
+        }
+        
+        .d-flex.gap-1 .btn .bi {
+            margin-right: 0 !important;
+        }
+
+        .table td, .table th {
+            padding: 0.4rem 0.3rem !important;
+            font-size: 0.7rem;
+        }
+
+        .badge {
+            font-size: 0.55rem !important;
+            padding: 0.2rem 0.4rem !important;
+        }
+        
+        /* Кнопка на мобильных - полная ширина */
+        .row.g-2.mb-4 .col-6 {
+            flex: 0 0 50%;
+            max-width: 50%;
+        }
+        
+        .row.g-2.mb-4 .col-6:last-child {
+            flex: 0 0 100%;
+            max-width: 100%;
+            text-align: center !important;
+        }
+        
+        .btn.w-100.w-md-auto {
+            width: 100% !important;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .stat-card h5 {
+            font-size: 0.9rem !important;
+        }
+        
+        .stat-card .text-muted {
+            font-size: 0.5rem !important;
+        }
+    }
+</style>
 {% endblock %}

@@ -1,166 +1,412 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-10">
-            <div class="card shadow-lg border-0 rounded-4">
-                <div class="card-header bg-primary text-white py-3 rounded-top-4">
-                    <h3 class="card-title m-0 fw-bold text-center">
-                        <i class="bi bi-plus-circle me-2"></i> {{ title }}
-                    </h3>
-                    <p class="text-center text-white-50 mb-0 small">Заполните все обязательные поля</p>
-                </div>
-
-                <div class="card-body p-4">
-                    <form method="post" id="orderForm">
-                        {% csrf_token %}
-
-                        <!-- Основная информация -->
-                        <div class="card mb-4 border-0 shadow-sm">
-                            <div class="card-header bg-light fw-bold text-secondary">
-                                <i class="bi bi-file-earmark-text me-2"></i> Основная информация
-                            </div>
-                            <div class="card-body bg-white">
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold">Номер предписания</label>
-                                        {{ form.order_number }}
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label fw-bold">Дата выдачи</label>
-                                        {{ form.issuance_date }}
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label fw-bold">Срок исполнения</label>
-                                        {{ form.deadline_date }}
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mt-2">
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold">Учреждение</label>
-                                        {{ form.institution }}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold">Надзорный орган</label>
-                                        {{ form.authority }}
-                                    </div>
-                                </div>
-
-                                <div class="row g-3 mt-2">
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-bold">Ответственный сотрудник</label>
-                                        {{ form.responsible_employee }}
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-bold">Статус</label>
-                                        {{ form.status }}
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-bold">Год</label>
-                                        {{ form.year }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Нарушения -->
-                        <div class="card mb-4 border-0 shadow-sm">
-                            <div class="card-header bg-light fw-bold text-danger">
-                                <i class="bi bi-exclamation-triangle me-2"></i> Нарушения
-                            </div>
-                            <div class="card-body bg-white">
-                                {{ violation_formset.management_form }}
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-hover align-middle" id="violationsTable">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th style="width: 80%">Описание нарушения</th>
-                                                <th style="width: 20%" class="text-center">Удалить</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {% for form in violation_formset %}
-                                            <tr>
-                                                <td>{{ form.description }}</td>
-                                                <td class="text-center">{{ form.DELETE }}</td>
-                                            </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                                <div class="text-end mt-2">
-                                    <button type="button" class="btn btn-outline-success btn-sm" onclick="addViolation()">
-                                        <i class="bi bi-plus-lg"></i> Добавить нарушение
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Кнопки действий -->
-                        <div class="d-flex justify-content-between mt-4">
-                            <a href="{% url 'order_list' %}" class="btn btn-outline-secondary px-4">
-                                <i class="bi bi-x-circle me-1"></i> Отмена
-                            </a>
-                            <button type="submit" class="btn btn-primary px-5 shadow">
-                                <i class="bi bi-check2-circle me-2"></i> Сохранить предписание
-                            </button>
-                        </div>
-                    </form>
-                </div>
+<div class="container py-4" style="max-width: 900px;">
+    
+    <!-- Карточка -->
+    <div class="bg-white rounded-4 p-4 p-md-5 shadow-sm border border-light">
+        
+        <!-- Заголовок -->
+        <div class="d-flex flex-wrap justify-content-between align-items-start mb-4 pb-3 border-bottom border-light">
+            <div>
+                <h2 class="fw-bold mb-1" style="color: #0b1e33; font-size: 24px;">
+                    <i class="fas fa-pen-fancy me-2" style="color: #1e4a7a;"></i> Создание предписания
+                </h2>
+                <p class="text-muted small mb-0">
+                    <i class="fas fa-asterisk text-danger" style="font-size: 10px;"></i> Заполните все обязательные поля
+                </p>
+            </div>
+            <div class="text-end mt-2 mt-md-0">
+                <div class="text-muted small mb-1" style="font-weight: 400; color: #6b84a3;">Новгородский муниципальный округ</div>
+                <a href="{% url 'order_list' %}" class="btn btn-light rounded-pill btn-sm px-3 shadow-sm" style="background: #eef3fa; border: none; color: #1e4a7a; font-weight: 500;">
+                    <i class="fas fa-list-ul me-1"></i> К списку
+                </a>
             </div>
         </div>
+
+        <form method="post">
+            {% csrf_token %}
+            
+            <!-- Основная информация -->
+            <h5 class="fw-bold mb-3" style="color: #13273f; font-size: 15px; letter-spacing: 0.5px;">
+                <i class="fas fa-info-circle me-2" style="color: #0d6efd;"></i> ОСНОВНАЯ ИНФОРМАЦИЯ
+            </h5>
+            
+            <div class="row g-4 mb-4">
+                
+                <!-- Левая колонка -->
+                <div class="col-md-6">
+                    <!-- Номер предписания -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase mb-2" style="color: #2f4b6b; letter-spacing: 0.5px; font-size: 11px;">Номер предписания</label>
+                        <div class="field-wrapper">
+                            <i class="far fa-file-alt field-icon"></i>
+                            {{ form.order_number }}
+                        </div>
+                    </div>
+
+                    <!-- Учреждение -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase mb-2" style="color: #2f4b6b; letter-spacing: 0.5px; font-size: 11px;">Учреждение</label>
+                        <div class="field-wrapper">
+                            <i class="fas fa-school field-icon"></i>
+                            {{ form.institution }}
+                        </div>
+                    </div>
+
+                    <!-- Дата выдачи -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase mb-2" style="color: #2f4b6b; letter-spacing: 0.5px; font-size: 11px;">Дата выдачи</label>
+                        <div class="field-wrapper">
+                            <i class="far fa-calendar-check field-icon"></i>
+                            {{ form.issuance_date }}
+                        </div>
+                    </div>
+
+                    <!-- Ответственный сотрудник -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase mb-2" style="color: #2f4b6b; letter-spacing: 0.5px; font-size: 11px;">Ответственный сотрудник</label>
+                        <div class="field-wrapper">
+                            <i class="fas fa-user-tie field-icon"></i>
+                            {{ form.responsible_employee }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая колонка -->
+                <div class="col-md-6">
+                    <!-- Год -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase mb-2" style="color: #2f4b6b; letter-spacing: 0.5px; font-size: 11px;">Год</label>
+                        <div class="field-wrapper">
+                            <i class="far fa-calendar-alt field-icon"></i>
+                            {{ form.year }}
+                        </div>
+                    </div>
+
+                    <!-- Надзорный орган -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase mb-2" style="color: #2f4b6b; letter-spacing: 0.5px; font-size: 11px;">Надзорный орган</label>
+                        <div class="field-wrapper">
+                            <i class="fas fa-building field-icon"></i>
+                            {{ form.authority }}
+                        </div>
+                    </div>
+
+                    <!-- Срок исполнения -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase mb-2" style="color: #2f4b6b; letter-spacing: 0.5px; font-size: 11px;">Срок исполнения</label>
+                        <div class="field-wrapper">
+                            <i class="far fa-calendar-plus field-icon"></i>
+                            {{ form.deadline_date }}
+                        </div>
+                    </div>
+
+                    <!-- Статус -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase mb-2" style="color: #2f4b6b; letter-spacing: 0.5px; font-size: 11px;">Статус</label>
+                        <div class="field-wrapper">
+                            <i class="fas fa-circle field-icon" style="color: #e68a2e; font-size: 11px;"></i>
+                            {{ form.status }}
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Разделитель -->
+            <hr class="my-4" style="border-top: 2px solid #e6edf6;">
+
+            <!-- Нарушения -->
+            <div class="mb-4">
+                <h5 class="fw-bold mb-3" style="color: #13273f; font-size: 15px; letter-spacing: 0.5px;">
+                    <i class="fas fa-exclamation-triangle text-danger me-2"></i> Нарушения
+                </h5>
+                
+                {{ violation_formset.management_form }}
+                <div id="violationsContainer">
+                    {% for form in violation_formset %}
+                    <div class="violation-item" id="violation-{{ forloop.counter0 }}">
+                        <div class="violation-header">
+                            <label class="violation-label">
+                                <i class="fas fa-flag text-danger me-2"></i> Описание нарушения
+                            </label>
+                            <div class="delete-wrapper">
+                                {{ form.DELETE }}
+                                <label for="{{ form.DELETE.id_for_label }}" class="delete-label">
+                                    <i class="far fa-trash-alt me-1"></i> Удалить
+                                </label>
+                            </div>
+                        </div>
+                        <div class="violation-body">
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                            <div class="text-danger small mt-1">{{ form.description.errors }}</div>
+                            {% endif %}
+                        </div>
+                        {% if form.instance.pk %}
+                        <input type="hidden" name="{{ form.prefix }}-id" value="{{ form.instance.pk }}">
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="violation-item" id="violation-0">
+                        <div class="violation-header">
+                            <label class="violation-label">
+                                <i class="fas fa-flag text-danger me-2"></i> Описание нарушения
+                            </label>
+                            <div class="delete-wrapper">
+                                <input type="checkbox" name="violations-0-DELETE" id="id_violations-0-DELETE">
+                                <label for="id_violations-0-DELETE" class="delete-label">
+                                    <i class="far fa-trash-alt me-1"></i> Удалить
+                                </label>
+                            </div>
+                        </div>
+                        <div class="violation-body">
+                            <textarea name="violations-0-description" id="id_violations-0-description" rows="2" placeholder="Введите текст нарушения"></textarea>
+                        </div>
+                        <input type="hidden" name="violations-0-id" id="id_violations-0-id">
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <button type="button" class="btn btn-light rounded-pill px-4 mt-2 shadow-sm" style="background: #ecf3fd; border: none; color: #0d6efd; font-weight: 500;" id="addViolationBtn">
+                    <i class="fas fa-plus-circle me-2" style="color: #1e4a7a;"></i> Добавить нарушения
+                </button>
+            </div>
+
+            <!-- Кнопка Сохранить -->
+            <div class="mt-5">
+                <button type="submit" class="btn btn-primary w-100 rounded-4 py-3 fw-bold shadow-sm" style="background-color: #0d6efd; border: none; font-size: 17px;">
+                    <i class="fas fa-save me-2"></i> Сохранить предписание
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
-<!-- Скрипт для добавления строк нарушений -->
 <script>
-function addViolation() {
-    const table = document.getElementById('violationsTable');
-    const tbody = table.querySelector('tbody');
-    const lastRow = tbody.querySelector('tr:last-child');
-    const newRow = lastRow.cloneNode(true);
-    
-    // Очищаем значения
-    newRow.querySelector('textarea').value = '';
-    newRow.querySelector('input[type="checkbox"]').checked = false;
-    
-    // Обновляем индексы (если используется formset)
-    const totalForms = document.querySelector('#id_violations-TOTAL_FORMS');
-    if (totalForms) {
-        const currentCount = parseInt(totalForms.value);
-        newRow.innerHTML = newRow.innerHTML.replace(/-\d+-/g, `-${currentCount}-`);
-        totalForms.value = currentCount + 1;
+document.addEventListener('DOMContentLoaded', function() {
+    function getFormCount() {
+        const container = document.getElementById('violationsContainer');
+        return container.querySelectorAll('.violation-item').length;
     }
-    
-    tbody.appendChild(newRow);
-}
+
+    document.getElementById('addViolationBtn').addEventListener('click', function() {
+        const container = document.getElementById('violationsContainer');
+        const count = getFormCount();
+        
+        const newRow = document.createElement('div');
+        newRow.className = 'violation-item';
+        newRow.id = `violation-${count}`;
+        newRow.innerHTML = `
+            <div class="violation-header">
+                <label class="violation-label">
+                    <i class="fas fa-flag text-danger me-2"></i> Описание нарушения
+                </label>
+                <div class="delete-wrapper">
+                    <input type="checkbox" name="violations-${count}-DELETE" id="id_violations-${count}-DELETE">
+                    <label for="id_violations-${count}-DELETE" class="delete-label">
+                        <i class="far fa-trash-alt me-1"></i> Удалить
+                    </label>
+                </div>
+            </div>
+            <div class="violation-body">
+                <textarea name="violations-${count}-description" id="id_violations-${count}-description" rows="2" placeholder="Введите текст нарушения"></textarea>
+            </div>
+            <input type="hidden" name="violations-${count}-id" id="id_violations-${count}-id">
+        `;
+        
+        container.appendChild(newRow);
+        
+        const totalForms = document.querySelector('#id_violations-TOTAL_FORMS');
+        if (totalForms) {
+            totalForms.value = count + 1;
+        }
+        
+        const checkbox = newRow.querySelector('input[type="checkbox"]');
+        checkbox.addEventListener('change', function() {
+            const item = this.closest('.violation-item');
+            if (this.checked) {
+                item.style.opacity = '0.4';
+                item.style.pointerEvents = 'none';
+            } else {
+                item.style.opacity = '1';
+                item.style.pointerEvents = 'auto';
+            }
+        });
+    });
+
+    document.querySelectorAll('.violation-item input[type="checkbox"]').forEach(function(checkbox) {
+        checkbox.addEventListener('change', function() {
+            const item = this.closest('.violation-item');
+            if (this.checked) {
+                item.style.opacity = '0.4';
+                item.style.pointerEvents = 'none';
+            } else {
+                item.style.opacity = '1';
+                item.style.pointerEvents = 'auto';
+            }
+        });
+    });
+});
 </script>
 
-<!-- Подключаем Bootstrap Icons (если ещё не подключены) -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 
-<!-- Дополнительные стили для полей формы -->
 <style>
-    input[type="text"], input[type="date"], select, textarea {
-        border-radius: 8px;
-        border: 1px solid #dee2e6;
-        padding: 8px 12px;
-        width: 100%;
-        transition: border-color 0.3s;
+    /* ===== ПОЛЯ ===== */
+    .field-wrapper {
+        display: flex;
+        align-items: center;
+        background: #f7faff;
+        border: 1px solid #d9e2ed;
+        border-radius: 20px;
+        padding: 0 16px;
+        height: 48px;
+        transition: border-color 0.2s, box-shadow 0.2s;
     }
-    input[type="text"]:focus, input[type="date"]:focus, select:focus, textarea:focus {
+
+    .field-wrapper:focus-within {
         border-color: #0d6efd;
-        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
-        outline: none;
+        box-shadow: 0 0 0 3px rgba(30, 74, 122, 0.1);
     }
-    textarea {
-        min-height: 80px;
+
+    /* ===== ИКОНКИ ===== */
+    .field-icon {
+        color: #7b8fa8;
+        width: 18px;
+        text-align: center;
+        flex-shrink: 0;
+        margin-right: 12px;
+        font-size: 16px;
+    }
+
+    /* ===== ПОЛЯ ВВОДА ===== */
+    .field-wrapper input,
+    .field-wrapper select,
+    .field-wrapper textarea {
+        border: none !important;
+        background: transparent !important;
+        font-size: 15px;
+        color: #1c314a;
+        width: 100%;
+        outline: none !important;
+        padding: 8px 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        height: auto !important;
+        line-height: 1.4;
+        min-height: auto !important;
+    }
+
+    .field-wrapper select {
+        cursor: pointer;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236c757d' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 8px center;
+        padding-right: 28px !important;
+        background-size: 12px;
+    }
+
+    .field-wrapper input::placeholder,
+    .field-wrapper textarea::placeholder {
+        color: #a7bbd1;
+    }
+
+    /* ===== НАРУШЕНИЯ ===== */
+    .violation-item {
+        background: #f4f9ff;
+        border: 1px solid #eaf1fa;
+        border-radius: 20px;
+        padding: 16px 20px;
+        margin-bottom: 16px;
+        transition: opacity 0.3s;
+    }
+
+    .violation-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .violation-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #0d6efd;
+        letter-spacing: 0.3px;
+        margin-bottom: 0;
+    }
+
+    .violation-label i {
+        color: #b12a2a;
+    }
+
+    .delete-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .delete-wrapper input[type="checkbox"] {
+        width: 16px !important;
+        height: 16px !important;
+        border: 1px solid #b12a2a !important;
+        border-radius: 4px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        cursor: pointer;
+        flex-shrink: 0;
+        accent-color: #b12a2a;
+    }
+
+    .delete-label {
+        color: #b12a2a;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        margin-bottom: 0;
+        transition: color 0.2s;
+    }
+
+    .delete-label:hover {
+        color: #8a1f1f;
+    }
+
+    .violation-body textarea {
+        width: 100%;
+        min-height: 60px;
+        border: 1px solid #d9e2ed !important;
+        border-radius: 12px !important;
+        padding: 10px 14px !important;
+        background: white !important;
+        font-size: 15px;
+        color: #1c314a;
         resize: vertical;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .card-header {
-        border-bottom: none;
+
+    .violation-body textarea:focus {
+        border-color: #0d6efd !important;
+        box-shadow: 0 0 0 3px rgba(30, 74, 122, 0.1) !important;
+    }
+
+    .rounded-4 {
+        border-radius: 20px !important;
+    }
+
+    .field-wrapper select,
+    .field-wrapper input {
+        min-height: auto !important;
+    }
+
+    /* Убираем лишние отступы у последнего элемента в колонке */
+    .col-md-6 > .mb-3:last-child {
+        margin-bottom: 0 !important;
     }
 </style>
 {% endblock %}
